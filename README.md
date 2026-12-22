@@ -1,90 +1,121 @@
-# TaskMesh
+<div align="center">
 
-TaskMesh turns written specifications into tested Python functions. AI agents do the work, mechanical checks decide
-whether it passes, and a person approves every important step. Many jobs run at the same time, each as its own graph (DAG).
+<img src="docs/images/banner.svg" width="100%" alt="TaskMesh. Agents build it. You give the signal. An animated route map shows a job splitting into three functions, one failing and going back, and a person clearing three signals.">
 
-```
-write tests ─ APPROVE TESTS ─ build ─ check ─ REVIEW CODE ─ package ─ RELEASE
-                                ▲        │
-                                └────────┘  failed checks go back, 3 tries, then a person
-```
+<br><br>
 
-Steps in capitals are human decisions. A function that uses another one waits until that one has passed its checks.
+One AI model writes the tests. A different one writes the code.<br>
+Neither gets to say it works.
 
-## What keeps it honest
+**[Run it](#run-it)** &nbsp;&nbsp;/&nbsp;&nbsp; **[Put it on a server](#put-it-on-a-server)** &nbsp;&nbsp;/&nbsp;&nbsp; **[What it can't do](#what-it-cant-do)**
 
-| Risk | What TaskMesh does |
-| --- | --- |
-| The builder checks its own work | Tests come from a different model family, written from the specification only, and a person approves them. |
-| The builder hard-codes the answers | Every third test is hidden from it. |
-| Weak tests let bad code through | Small bugs are planted in passing code. The reviewer sees how many the tests caught and which they missed. |
-| Generated code attacks the server | It runs as WebAssembly in a separate process with no network, no file writes, no child processes and no secrets. |
-| A crash loses work or charges twice | Each result and its cost are saved in one transaction. Unfinished steps are repeated. |
-| Agents burn credits in a loop | A step more than 20% over budget stops and waits for a person. A job can never spend more than it holds. |
-| Credits go missing | Double-entry ledger; `GET /api/ledger/audit` rebuilds every balance from the history. |
+<br>
 
-## Run it locally
+## Every job is a train
 
-You need Python 3.13, Node.js 25 or newer, and [Ollama](https://ollama.com).
+<img src="docs/images/board.png" width="860" alt="The TaskMesh line board. Four jobs run along seven stops. Two are parked at yellow signals, waiting for a person.">
 
-```
+You write what a function should do. The job rolls through seven stops.<br>
+At the three square ones it parks until a person lets it go.
+
+<br>
+
+## The AI got four of these six wrong
+
+<img src="docs/images/approve.png" width="860" alt="The approval screen. A person corrects the AI's tests for a shipping price function before any code is written.">
+
+The spec says 2 kg costs 12. The model wrote 5.<br>
+You fix it here, before any code exists, because the builder has to match these answers exactly.
+
+<br>
+
+## Then we try to fool the tests
+
+<img src="docs/images/bug.png" width="860" alt="A price function with a planted bug. All six tests still pass, so the gap is reported.">
+
+Passing code gets small bugs planted in it, and the tests run again.<br>
+This bug got past all six, so the reviewer is told exactly where the gap is.
+
+<br>
+
+## It breaks, and carries on
+
+We killed the server while a model was mid-answer.<br>
+A minute later the job picked itself up. The client paid once.
+
+We let generated code attack the sandbox.<br>
+No files, no network, no keys.
+
+We crashed the credit ledger again and again across 10,000 transfers.<br>
+It still balanced.
+
+All of that is in [`tests/`](tests), so you can do it too.
+
+<br>
+
+## Run it
+
+You need Python 3.13, Node.js 25 and [Ollama](https://ollama.com).
+
+</div>
+
+```sh
 pip install -r requirements.txt
 npm ci --prefix sandbox
+
 ollama pull hf.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF:Q4_K_M
 ollama pull hf.co/ibm-granite/granite-3.3-2b-instruct-GGUF:Q4_K_M
-python -m taskmesh init
-python -m taskmesh check
+
+python -m taskmesh init      # makes your keys, in .env
+python -m taskmesh check     # tests the sandbox and the models
 python -m taskmesh serve
 ```
 
-Open http://127.0.0.1:8080/login and sign in with the `owner` key from `.env`. Add credits to a client under
-**Credits**, then submit a job for that client under **New job**.
+<div align="center">
 
-## Run it on a server
+Open **http://127.0.0.1:8080/login** and use the `owner` key from `.env`.<br>
+Add credits to a client, then start a job.
 
-```
-python -m taskmesh init      # or copy .env.example to .env and set your own keys
+<br>
+
+## Put it on a server
+
+</div>
+
+```sh
+python -m taskmesh init
 docker compose up -d --build
 ```
 
-Before opening it to the internet:
+<div align="center">
 
-1. Put HTTPS in front of port 8080. Compose only publishes it on 127.0.0.1.
-2. Give each client its own key in `TASKMESH_API_KEYS` (`name:client:key`).
-3. Back up the `taskmesh-data` volume. Use `sqlite3 taskmesh.db ".backup copy.db"`; do not copy the live file.
-4. Monitor `/healthz` (server and workers), `/readyz` (models) and `/metrics` (needs an admin key).
+The Docker setup hasn't been tested yet. Put HTTPS in front of it, give each client their own key,<br>
+and back up the database with `sqlite3 taskmesh.db ".backup copy.db"`.
 
-## The website
+`/healthz` watches the server, `/readyz` the models, `/metrics` everything else.
 
-The same server serves the public site and the dashboard. Pages are plain templates in `taskmesh/web/templates`; there
-is no build step. The design rules are in [DESIGN.md](DESIGN.md).
+<br>
 
-- Public: home, how it works, checks, security, examples, pricing, docs, why, contact, privacy, sign in
-- Dashboard (`/app`): line board, approvals, jobs, job, new job, credits, activity, messages
+## Pick your models
 
-Messages from the contact page are stored in the database and shown to admins under **Messages**. They are not emailed.
+The two defaults are small enough for a laptop, and free to use commercially (Apache 2.0).<br>
+They make mistakes. Bigger ones make fewer.
 
-## Models
+Change `TASKMESH_BUILDER_MODEL` and `TASKMESH_TESTER_MODEL`, or point it at hosted Hugging Face models.<br>
+[`.env.example`](.env.example) shows how. Keep the two from different families, so they don't share blind spots.
 
-| Role | Default | Licence |
-| --- | --- | --- |
-| Builder | Qwen2.5-Coder-1.5B-Instruct | Apache 2.0 |
-| Tester | Granite 3.3 2B Instruct | Apache 2.0 |
+<br>
 
-These are small enough for a laptop. They manage short, well-specified functions, and the tester often gets expected
-values wrong, so read the tests before approving them. With 16 GB or more of free memory, set
-`TASKMESH_BUILDER_MODEL=hf.co/bartowski/Qwen2.5-Coder-7B-Instruct-GGUF:Q4_K_M`, or use hosted Hugging Face models
-(see `.env.example`). Keep the two roles on different model families.
+## What it can't do
 
-## Limits
+It writes single Python functions using the standard library. No websites, no databases, no whole apps.
 
-- It builds pure Python functions that use the standard library. It does not build web pages, databases or whole apps.
-- SQLite means one server. Several workers are fine; several machines need a move to PostgreSQL.
-- The sandbox greatly reduces risk but is not a proof of safety. Keep the container limits in `docker-compose.yml`.
+It runs on one machine, because the data lives in SQLite.
 
-## Tests
+The sandbox held against every attack we tried. That isn't proof that it always will.
 
-```
-pip install -r requirements-dev.txt
-python -m pytest
-```
+<br>
+
+[How the design works](DESIGN.md) &nbsp;&nbsp;/&nbsp;&nbsp; [Fonts and libraries](taskmesh/web/static/vendor/README.md)
+
+</div>
