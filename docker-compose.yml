@@ -1,0 +1,42 @@
+# TaskMesh plus a local model server. Put HTTPS (Caddy, nginx, a cloud load
+# balancer) in front of port 8080 before exposing it to the internet.
+services:
+  taskmesh:
+    build: .
+    env_file: .env
+    environment:
+      TASKMESH_DB: /data/taskmesh.db
+      TASKMESH_LLM_URL: ${TASKMESH_LLM_URL_IN_DOCKER:-http://ollama:11434}
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: ["taskmesh-data:/data"]
+    depends_on:
+      models: { condition: service_completed_successfully }
+    restart: unless-stopped
+    stop_grace_period: 15s
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 3g
+    pids_limit: 256
+
+  ollama:
+    image: ollama/ollama:0.40.25
+    volumes: ["ollama-models:/root/.ollama"]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  models:
+    image: ollama/ollama:0.40.25
+    env_file: .env
+    environment: { OLLAMA_HOST: "ollama:11434" }
+    entrypoint: ["/bin/sh", "-c", 'ollama pull "$$TASKMESH_BUILDER_MODEL" && ollama pull "$$TASKMESH_TESTER_MODEL"']
+    depends_on:
+      ollama: { condition: service_healthy }
+
+volumes:
+  taskmesh-data:
+  ollama-models:

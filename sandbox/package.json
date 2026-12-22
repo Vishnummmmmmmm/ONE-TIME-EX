@@ -1,0 +1,7 @@
+{
+  "name": "taskmesh-sandbox",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=25" },
+  "dependencies": { "pyodide": "314.0.8" }
+}
