@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Why TaskMesh{% endblock %}
+{% block description %}Why TaskMesh keeps three people on the line.{% endblock %}
+{% block main %}
+<section class="pagehead"><h1 data-intro>We kept the people on purpose.</h1><div class="arrive" aria-hidden="true"><i>Why</i></div></section>
+<section><div class="split"><div class="stack"><p class="lead">A lot of AI products promise to replace a team. The research we read doesn't support that, and neither did our own first jobs.</p></div>
+<div class="stack"><p>In a test run, a small model got four of six shipping prices wrong and invented an error nobody had asked for. With nobody there to correct them, the builder would have been held to the wrong prices.</p><p>So TaskMesh isn't built to remove people. It's built to spend their attention well: on the spec, on the code that passed, and on the decision to release.</p></div></div></section>
+<section class="pad"><h2 data-split>Three jobs on the line</h2><ul class="signals">
+{% for name, text in [("Client lead", "Turns what you need into a spec with exact rules, and quotes changes."), ("Reviewer", "Corrects the tests, reads the code and decides what goes back."), ("Operator", "Watches budgets, stuck steps and the machines underneath.")] %}<li data-sig><svg viewBox="0 0 54 96" aria-hidden="true"><path d="M27 0v96" stroke="#111" stroke-width="10"/><rect x="11" y="32" width="32" height="32" fill="#ffc800" stroke="#111" stroke-width="6"/></svg><span class="big">{{ name }}</span><p>{{ text }}</p></li>{% endfor %}</ul></section>
+<section class="dark pad"><div class="split"><h2 data-split>Where new reviewers come from</h2><div class="stack"><p class="lead">Fewer companies are hiring junior developers. Those are the jobs where people learn to review code.</p><p>Our plan is to put a share of each fee into training juniors as reviewers. It starts once paid projects do. We'll report what it does, not just that it exists.</p></div></div></section>
+<section class="pad"><div class="split"><h2 data-split>Where we are now</h2><dl class="facts"><div><dt>Working</dt><dd>The engine, the checks, the ledger and the dashboard</dd></div><div><dt>Early</dt><dd>It builds single Python functions, not whole products</dd></div><div><dt>Looking for</dt><dd>A first pilot client with a small, exact problem</dd></div></dl></div></section>
+{% endblock %}

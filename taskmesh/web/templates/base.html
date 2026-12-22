@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}TaskMesh{% endblock %}</title>
+<meta name="description" content="{% block description %}AI agents write the code. Mechanical checks decide if it passes. A person approves every step that matters.{% endblock %}">
+<meta name="theme-color" content="#ffc800">
+<link rel="icon" href="/static/icon.svg">
+<link rel="preload" href="/static/vendor/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/site.css">
+<script src="/static/js-on.js"></script>
+{% block scripts %}
+<script src="/static/vendor/gsap.min.js" defer></script>
+<script src="/static/vendor/ScrollTrigger.min.js" defer></script>
+<script src="/static/vendor/SplitText.min.js" defer></script>
+<script src="/static/vendor/lenis.min.js" defer></script>
+<script src="/static/site.js" defer></script>
+{% endblock %}
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+{% set nav = [("/how-it-works", "How it works"), ("/checks", "Checks"), ("/examples", "Examples"), ("/pricing", "Pricing"), ("/docs", "Docs"), ("/why", "Why")] %}
+<header class="top {% block tone %}{% endblock %}">
+  <a class="mark" href="/" aria-label="TaskMesh home"><svg viewBox="0 0 34 22" aria-hidden="true"><path d="M0 11h9l8-7h17M9 11l8 7h17" fill="none" stroke="currentColor" stroke-width="4"/></svg>TaskMesh</a>
+  <button class="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+  <nav id="nav" aria-label="Main">
+    {% for href, text in nav %}<a href="{{ href }}"{% if path == href %} aria-current="page"{% endif %}>{{ text }}</a>{% endfor %}
+    <a href="/login"{% if path == "/login" %} aria-current="page"{% endif %}>Sign in</a>
+    <a class="btn" href="/contact">Start a project</a>
+  </nav>
+</header>
+<main id="main">{% block main %}{% endblock %}</main>
+{% block footer %}
+<footer>
+  {% if path != "/contact" %}<div class="call dark"><p class="big">Have a function in mind?</p><a class="btn" href="/contact">Start a project</a></div>{% endif %}
+  <nav aria-label="All pages"><ul class="stops">
+    {% for href, text in [("/", "Home")] + nav + [("/security", "Security"), ("/contact", "Contact")] %}<li><a href="{{ href }}"{% if path == href %} aria-current="page"{% endif %}>{{ text }}</a></li>{% endfor %}
+  </ul></nav>
+  <div class="end"><span>TaskMesh</span><a href="/privacy">Privacy</a></div>
+</footer>
+{% endblock %}
+</body>
+</html>

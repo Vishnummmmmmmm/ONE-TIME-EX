@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Start a project | TaskMesh{% endblock %}
+{% block main %}
+<section class="pad"><div class="split"><div class="stack"><h1 data-intro>Tell us the rule.</h1><p class="lead">What goes in, what should come out, and what happens at the edges. Rough is fine.</p><p class="soft">Please leave out passwords, customer records and health data.</p></div>
+<form class="ask" data-enquiry><label>Name<input name="name" autocomplete="name" required maxlength="100"></label><label>Email<input name="email" type="email" autocomplete="email" required maxlength="200"></label><label>What should it do?<textarea name="message" required minlength="10" maxlength="4000"></textarea></label><label class="trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label><div class="acts"><button class="btn">Send message</button></div><p role="status"></p><p class="soft">We use this only to reply to you. <a href="/privacy">Privacy</a></p><noscript><p>This form needs JavaScript.</p></noscript></form></div></section>
+{% endblock %}

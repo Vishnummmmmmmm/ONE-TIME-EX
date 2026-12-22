@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Checks | TaskMesh{% endblock %}
+{% block description %}How TaskMesh tests AI-written code, and how it tests the tests.{% endblock %}
+{% block main %}
+<section class="pagehead"><h1 data-intro>No AI marks its own homework.</h1><p class="lead" data-intro>Models write the tests and the code. Neither decides whether the code passes. That is arithmetic: the answer matches or it doesn't.</p><div class="arrive" aria-hidden="true"><i>Checks</i></div></section>
+<section class="light"><div class="split"><h2 data-split>First, we attack the tests.</h2><p class="lead">Passing weak tests proves nothing. So once code passes, TaskMesh makes copies with one small bug each and runs the tests again. A bug nobody notices marks a gap.</p></div>
+{% include "bench.html" %}
+<p class="soft source">The real job planted nine bugs in this function and the tests caught eight. The one that got away is here too.</p></section>
+<section class="pad"><div class="split"><h2 data-split>Then we hide some.</h2><div class="stack"><p class="lead">A builder that sees every test can cheat by writing the answers into the code.</p><p>One test in three is kept back. If a hidden test fails, the builder only learns how many failed and is told to read the spec again. The reviewer sees all of them.</p></div></div></section>
+<section class="yellow pad"><h2 data-split>What this can't prove</h2>
+<dl class="facts split-facts"><div><dt>That the spec was right</dt><dd>Code can match a spec that asks for the wrong thing. That is the first signal's job, and it needs a person who knows the business.</dd></div><div><dt>That no bug is left</dt><dd>Tests cover the cases someone thought of. A missed planted bug shows where to add one.</dd></div><div><dt>That real bugs look like planted ones</dt><dd>We don't know how closely the two match. We found no study that settles it, so we report the count and don't turn it into a promise.</dd></div></dl></section>
+{% endblock %}

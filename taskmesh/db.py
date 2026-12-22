@@ -69,6 +69,13 @@ CREATE TABLE IF NOT EXISTS events (
   ts REAL NOT NULL
 );
 CREATE INDEX IF NOT EXISTS events_job ON events(job_id, id);
+CREATE TABLE IF NOT EXISTS enquiries (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  message TEXT NOT NULL,
+  ts REAL NOT NULL
+);
 """
 
 

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Dashboard{% endblock %} | TaskMesh</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/static/icon.svg">
+<link rel="preload" href="/static/vendor/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/site.css">
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body class="app" data-page="{% block page %}{% endblock %}">
+<a class="skip" href="#main">Skip to content</a>
+<aside class="side">
+  <a class="mark" href="/app" aria-label="Dashboard"><svg viewBox="0 0 34 22" aria-hidden="true"><path d="M0 11h9l8-7h17M9 11l8 7h17" fill="none" stroke="currentColor" stroke-width="4"/></svg>TaskMesh</a>
+  <nav aria-label="Dashboard"><ul>
+    {% for href, text, admin in [("/app", "Line board", 0), ("/app/approvals", "Approvals", 1), ("/app/jobs", "Jobs", 0), ("/app/new", "New job", 0), ("/app/credits", "Credits", 0), ("/app/activity", "Activity", 0), ("/app/enquiries", "Messages", 1)] %}
+    <li{% if admin %} data-admin hidden{% endif %}><a href="{{ href }}"{% if path == href or (href == "/app/jobs" and path.startswith("/app/jobs/")) %} aria-current="page"{% endif %}>{{ text }}{% if href == "/app/approvals" %} <b data-waiting hidden></b>{% endif %}</a></li>{% endfor %}
+  </ul></nav>
+  <div class="me"><span data-me></span><button type="button" class="link" data-signout>Sign out</button></div>
+</aside>
+<main id="main"><noscript>The dashboard needs JavaScript.</noscript></main>
+<div id="status" role="status" aria-live="polite"></div>
+</body>
+</html>

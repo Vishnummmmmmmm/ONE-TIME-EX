@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}How it works | TaskMesh{% endblock %}
+{% block description %}Follow one TaskMesh job from a written spec to a released package.{% endblock %}
+{% block main %}
+<section class="pagehead"><h1 data-intro>Follow one job down the line.</h1><p class="lead" data-intro>It asks for a price rule for shipping. The spec and the first set of tests come from one of our test runs, mistakes included.</p></section>
+<div class="route" data-route>
+  <div class="rail" aria-hidden="true"><i></i><b></b></div>
+  <section class="halt"><div class="words"><h2>You write a spec</h2><p>One function, its inputs and output, and the rules in plain language. Say what happens at the edges and when it should raise an error.</p></div>
+    <div class="sheet"><p><code>shipping(weight_kg: float) -> int</code></p><br><p>Return the shipping price. Up to and including 1 kg costs 5. Above 1 kg and up to 10 kg costs 12. Above 10 kg costs 30. Raise ValueError if the weight is zero or negative.</p></div></section>
+  <section class="halt"><div class="words"><h2>The tester writes tests</h2><p>A model from a different family than the builder reads only your spec. It never sees any code, so it can't copy the builder's mistakes.</p></div>
+    <div class="sheet"><table><thead><tr><th>Call</th><th>Expected</th></tr></thead><tbody>
+      <tr><td><code>shipping(2.0)</code></td><td><code>5</code></td></tr><tr><td><code>shipping(1.5)</code></td><td><code>5</code></td></tr><tr><td><code>shipping(10.0)</code></td><td><code>30</code></td></tr><tr><td><code>shipping(0.0)</code></td><td><code>ValueError</code></td></tr><tr><td><code>shipping(-1.0)</code></td><td><code>ValueError</code></td></tr><tr><td><code>shipping(11.0)</code></td><td><code>ValueError</code></td></tr></tbody></table></div></section>
+  <section class="halt person"><div class="words"><h2>A person corrects them</h2><p>Four of those six answers are wrong. The model misread the price bands and invented an error. This is why the line stops here: a wrong answer would become a wrong requirement.</p></div>
+    <div class="sheet"><table><thead><tr><th>Call</th><th>Expected</th></tr></thead><tbody>
+      <tr class="fix"><td><code>shipping(2.0)</code></td><td><del>5</del> <code>12</code></td></tr><tr class="fix"><td><code>shipping(1.5)</code></td><td><del>5</del> <code>12</code></td></tr><tr class="fix"><td><code>shipping(10.0)</code></td><td><del>30</del> <code>12</code></td></tr><tr><td><code>shipping(0.0)</code></td><td><code>ValueError</code></td></tr><tr><td><code>shipping(-1.0)</code></td><td><code>ValueError</code></td></tr><tr class="fix"><td><code>shipping(11.0)</code></td><td><del>ValueError</del> <code>30</code></td></tr></tbody></table></div></section>
+  <section class="halt"><div class="words"><h2>The builder writes code</h2><p>It sees the spec and two out of every three tests. Functions that don't depend on each other are built at the same time. One that does waits until the other has passed.</p></div>
+    <dl class="facts"><div><dt>Tries</dt><dd>Three, then a person steps in</dd></div><div><dt>Budget</dt><dd>A step that runs more than 20% over stops and asks</dd></div><div><dt>If the server dies</dt><dd>The step is repeated, and paid for once</dd></div></dl></section>
+  <section class="halt"><div class="words"><h2>The checker runs it</h2><p>Code runs in a sealed sandbox. It has to give the approved answer to every test, including the ones the builder never saw. If it fails, it goes back with the errors.</p></div>
+    <dl class="facts"><div><dt>Reads the code</dt><dd>Refuses unsafe imports and tricks before running anything</dd></div><div><dt>Runs the tests</dt><dd>Compares answers outside the sandbox, where the code can't reach</dd></div><div><dt>Plants bugs</dt><dd>Counts how many the tests catch</dd></div></dl></section>
+  <section class="halt person"><div class="words"><h2>A person reads the code</h2><p>The reviewer gets the code, every result and a list of planted bugs that slipped through. They can approve it, or send it back with a note.</p></div><div class="stack"><p class="lead">Anything that depends on changed code is built and checked again too.</p><p><a href="/checks">What the checks can and can't prove</a></p></div></section>
+  <section class="halt person"><div class="words"><h2>A person releases it</h2><p>The package holds the code, a test file you can run yourself, and a report of who approved what. Credits you didn't use go back to your balance.</p></div>
+    <div class="sheet"><pre>shipping.py
+tests/test_shipping.py
+conftest.py
+report.json</pre></div></section>
+</div>
+{% endblock %}

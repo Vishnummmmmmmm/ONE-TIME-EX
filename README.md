@@ -37,8 +37,8 @@ python -m taskmesh check
 python -m taskmesh serve
 ```
 
-Open http://127.0.0.1:8080 and sign in with the `owner` key from `.env`. Choose **New job**, add credits to a client,
-then submit a job for that client.
+Open http://127.0.0.1:8080/login and sign in with the `owner` key from `.env`. Add credits to a client under
+**Credits**, then submit a job for that client under **New job**.
 
 ## Run it on a server
 
@@ -53,6 +53,16 @@ Before opening it to the internet:
 2. Give each client its own key in `TASKMESH_API_KEYS` (`name:client:key`).
 3. Back up the `taskmesh-data` volume. Use `sqlite3 taskmesh.db ".backup copy.db"`; do not copy the live file.
 4. Monitor `/healthz` (server and workers), `/readyz` (models) and `/metrics` (needs an admin key).
+
+## The website
+
+The same server serves the public site and the dashboard. Pages are plain templates in `taskmesh/web/templates`; there
+is no build step. The design rules are in [DESIGN.md](DESIGN.md).
+
+- Public: home, how it works, checks, security, examples, pricing, docs, why, contact, privacy, sign in
+- Dashboard (`/app`): line board, approvals, jobs, job, new job, credits, activity, messages
+
+Messages from the contact page are stored in the database and shown to admins under **Messages**. They are not emailed.
 
 ## Models
 

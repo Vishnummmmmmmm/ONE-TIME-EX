@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Examples | TaskMesh{% endblock %}
+{% block description %}Real functions built, checked and released by TaskMesh.{% endblock %}
+{% block main %}
+<section class="pagehead"><h1 data-intro>Three functions that made it out.</h1><p class="lead" data-intro>All built on a laptop by a small open model, Qwen2.5-Coder 1.5B, in test runs on 23 December 2026. The code is exactly what came out.</p><div class="arrive" aria-hidden="true"><i>Examples</i></div></section>
+<section>
+<article class="example"><div><h2>line_total</h2><p>Quantity times unit price, rounded to two decimals. Raise ValueError if either is negative.</p><dl class="facts"><div><dt>Tries</dt><dd>1</dd></div><div><dt>Tests</dt><dd>6 of 6 passed</dd></div><div><dt>Planted bugs</dt><dd>8 of 9 caught</dd></div><div><dt>Credits</dt><dd>8</dd></div></dl></div>
+<div class="sheet"><pre>def line_total(quantity: int, unit_price: float) -> float:
+    if quantity &lt; 0 or unit_price &lt; 0:
+        raise ValueError
+    return round(quantity * unit_price, 2)</pre></div></article>
+<article class="example"><div><h2>invoice_total</h2><p>Add up every line using line_total, then add tax. An empty list gives 0.0.</p><dl class="facts"><div><dt>Tries</dt><dd>2, after a missing import</dd></div><div><dt>Tests</dt><dd>6 of 6 passed</dd></div><div><dt>Planted bugs</dt><dd>5 of 6 caught</dd></div><div><dt>Credits</dt><dd>15</dd></div></dl></div>
+<div class="sheet"><pre>from line_total import line_total  # line_total(quantity: int, unit_price: float) -> float
+
+def invoice_total(lines: list, tax_percent: float) -> float:
+    total = sum(line_total(quantity, unit_price) for quantity, unit_price in lines)
+    tax = total * (tax_percent / 100)
+    return round(total + tax, 2)</pre></div></article>
+<article class="example"><div><h2>slugify</h2><p>Lower-case the text, turn every run of other characters into one hyphen, and trim the ends.</p><dl class="facts"><div><dt>Tries</dt><dd>1</dd></div><div><dt>Tests</dt><dd>5 of 5 passed</dd></div><div><dt>Planted bugs</dt><dd>1 of 1 caught</dd></div><div><dt>Credits</dt><dd>7</dd></div></dl></div>
+<div class="sheet"><pre>import re
+
+def slugify(text: str) -> str:
+    return re.sub(r'[^a-z0-9]+', '-', text.lower()).strip('-')</pre></div></article>
+</section>
+<section class="yellow pad"><div class="split"><h2 data-split>A good fit is small and exact.</h2><dl class="facts"><div><dt>Good</dt><dd>Prices, taxes, dates, text clean-up, validation, scoring, conversions: rules you can write down.</dd></div><div><dt>Not yet</dt><dd>Web pages, databases, whole apps, anything that needs the network or a package outside Python's standard library.</dd></div></dl></div></section>
+{% endblock %}

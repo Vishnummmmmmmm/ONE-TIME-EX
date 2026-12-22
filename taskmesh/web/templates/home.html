@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}TaskMesh: agents build it, you give the signal{% endblock %}
+{% block tone %}yellow{% endblock %}
+{% block main %}
+<div class="hero" data-hero>
+  <div class="words">
+    <h1 data-intro>Agents build it.<br>You give the signal.</h1>
+    <div class="say" data-intro>
+      <p class="lead">TaskMesh turns a written spec into tested Python. It stops three times and waits for a person.</p>
+      <div class="acts"><a class="btn" href="/contact">Start a project</a><a class="btn line" href="/how-it-works">Follow a job</a></div>
+    </div>
+  </div>
+  <div class="board">
+    <svg viewBox="0 0 1600 440" role="img" aria-label="Route map of a job. Tests are written, a person approves them, three functions are built and checked side by side, failed work loops back, then a person reviews the code and another signal releases it." data-map>
+      <path class="track" data-p="in" d="M-60 200H400"/>
+      <path class="track" data-p="top" d="M400 200H470L570 90H990L1090 200H1150"/>
+      <path class="track" data-p="mid" d="M400 200H1150"/>
+      <path class="track" data-p="bot" d="M400 200H470L570 310H990L1090 200H1150"/>
+      <path class="track back" data-p="loop" d="M910 310H935A40 40 0 0 1 935 390H645A40 40 0 0 1 645 310H670"/>
+      <path class="track" data-p="out" d="M1150 200H1680"/>
+      <g>
+        <circle class="stop" cx="190" cy="200" r="15"/><text class="stoplabel" x="190" y="245">Write tests</text>
+        <circle class="stop" cx="670" cy="90" r="15"/><circle class="stop" cx="670" cy="200" r="15"/><circle class="stop" cx="670" cy="310" r="15"/><text class="stoplabel" x="670" y="55">Build</text>
+        <circle class="stop" cx="910" cy="90" r="15"/><circle class="stop" cx="910" cy="200" r="15"/><circle class="stop" cx="910" cy="310" r="15"/><text class="stoplabel" x="910" y="55">Check</text>
+        <text class="stoplabel" x="790" y="425">Failed work goes back</text>
+        <circle class="stop" cx="1290" cy="200" r="15"/><text class="stoplabel" x="1290" y="245">Package</text>
+      </g>
+      {% for x, name in [(400, "Approve tests"), (1150, "Review code"), (1430, "Release")] %}
+      <g transform="translate({{ x }} 200)"><path d="M0 0V-62" stroke="#111" stroke-width="6"/><rect x="-19" y="-128" width="38" height="70" rx="6" fill="#111"/><circle class="lamp" data-lamp="{{ loop.index0 }}" cy="-93" r="13"/><rect x="-11" y="-11" width="22" height="22" fill="#fff" stroke="#111" stroke-width="6"/><text class="stoplabel gate" y="45">{{ name }}</text></g>
+      {% endfor %}
+      <g data-trains><g class="car" transform="translate(330 200)"><rect x="-62" y="-18" width="124" height="36" rx="8"/><text>new job</text></g></g>
+    </svg>
+  </div>
+  <div class="control"><button class="btn js-only" type="button" data-signal disabled>Give the signal</button><span data-say>The tests are written. A person has to approve them.</span></div>
+</div>
+
+<section class="dark pad gap">
+  <h2 data-split>Agents write far more code. Little more of it ships.</h2>
+  <div class="bars" data-bars>
+    <div class="bar"><span>Commits</span><i class="b240">+240%</i></div>
+    <div class="bar"><span>Projects</span><i class="b80">+80%</i></div>
+    <div class="bar"><span>Releases</span><div class="short"><i class="b30"></i><b>+30%</b></div></div>
+  </div>
+  <div class="split source">
+    <p class="soft">Change in output after adopting AI coding tools, across more than 500,000 developers. <a href="https://www.nber.org/papers/w35275" rel="noopener">Demirer, Musolff and Yang, NBER 35275</a>, revised September 2026.</p>
+    <p class="lead">The slow part is people checking the work. So TaskMesh puts its effort there: every function reaches a reviewer already tested, with its weak spots marked.</p>
+  </div>
+</section>
+
+<section class="replay">
+  <div class="steps" data-replay>
+    <article data-step="0"><h2>This one failed first.</h2><p class="lead">On 23 December 2026 a job called “Invoice totals” asked for <code>invoice_total</code>. It uses another function, <code>line_total</code>. The builder forgot to import it.</p></article>
+    <article data-step="1"><h3>The checker ran six approved tests.</h3><p>No model was asked for an opinion. The code ran in a sealed sandbox, and the answers did not match.</p></article>
+    <article data-step="2"><h3>It went back with the exact errors.</h3><p>The builder is told what failed. It is not shown the hidden tests, only how many of those failed too, so it can't write code that just matches the answers.</p></article>
+    <article data-step="3"><h3>Second try, all six passed.</h3><p>Then small bugs were planted in the finished code to test the tests. They caught five of six. The reviewer saw the one they missed.</p><p><a href="/examples">Read the finished code</a></p></article>
+  </div>
+  <div class="stage" data-stage data-at="3">
+    <header><span>invoice_total</span><span class="state"><span data-show="0">Try 1, written</span><span data-show="1">Try 1, checked</span><span data-show="2">Sent back</span><span data-show="3">Try 2, passed</span></span></header>
+    <pre><code><span class="add" data-show="3">from line_total import line_total
+
+</span>def invoice_total(lines, tax_percent):
+    total = sum(line_total(quantity, unit_price)
+                for quantity, unit_price in lines)
+    tax = total * (tax_percent / 100)
+    return round(total + tax, 2)</code></pre>
+    <div class="feed">
+      <p data-show="0">Waiting for the checker</p>
+      <p class="bad" data-show="1 2">invoice_total([(1, 10.0), (2, 20.0)], 8) should return 54.0, but gave NameError: name 'line_total' is not defined</p>
+      <p class="bad" data-show="2">2 hidden test(s) also failed. Re-read the specification and cover every rule in it.</p>
+      <p class="good" data-show="3">All 6 tests passed; tests caught 5 of 6 planted bugs</p>
+    </div>
+  </div>
+</section>
+
+<section class="yellow pad">
+  <h2 data-split>Three signals. Only a person can clear them.</h2>
+  <ul class="signals">
+    {% for name, text in [("Approve the tests", "Before any code exists. You fix wrong answers here, because the builder will be held to them."), ("Review the code", "Every test has passed. You read the code and see which planted bugs got through."), ("Release", "You press it, and only then can the client download the package.")] %}
+    <li data-sig><svg viewBox="0 0 54 96" aria-hidden="true"><rect x="7" y="0" width="40" height="70" rx="6" fill="#111"/><circle class="lamp" cx="27" cy="35" r="14"/><path d="M27 70v26" stroke="#111" stroke-width="7"/></svg><span class="big">{{ name }}</span><p>{{ text }}</p></li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="dark pad">
+  <div class="split"><h2 data-split>Break it yourself.</h2><p class="lead">This function came out of a real job with six approved tests. Plant a bug and see if they notice. One of these four gets away.</p></div>
+  {% include "bench.html" %}
+  <p class="source"><a href="/checks">How TaskMesh checks its own checks</a></p>
+</section>
+{% endblock %}

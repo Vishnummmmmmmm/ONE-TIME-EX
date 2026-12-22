@@ -98,3 +98,49 @@ def test_page_health_and_headers(app):
 def test_bad_keys_stop_the_server(raw):
     with pytest.raises(ConfigError):
         parse_keys(raw)
+
+
+def test_every_page_loads_and_every_internal_link_works(app):
+    import re
+
+    from taskmesh.api import PAGES
+    seen = set()
+    for path in [*PAGES, "/app/jobs/anything"]:
+        page = app("GET", path, None)
+        assert page.status_code == 200, path
+        assert "style=" not in page.text and "onclick=" not in page.text, path  # the security policy blocks both
+        assert page.text.count("<h1") == (0 if path.startswith("/app") else 1), path
+        seen |= set(re.findall(r'(?:href|src)="(/[^"#]*)"', page.text))
+    for link in seen:
+        assert app("GET", link, None).status_code == 200, link
+    missing = app("GET", "/nope", None)
+    assert missing.status_code == 404 and "End of the line" in missing.text
+    assert app("GET", "/api/nope", None).json() == {"detail": "Not Found"}
+
+
+def test_contact_form(app):
+    good = {"name": "Ada", "email": "ada@example.com", "message": "Round prices to 5 cents."}
+
+    def send(**changes):
+        return app("POST", "/api/enquiries", None, json={**good, **changes}).status_code
+    assert send(email="nope") == 422 and send(message="hi") == 422
+    assert send(website="spam") == 201  # looks accepted, stores nothing
+    assert app("GET", "/api/enquiries", ADMIN).json() == []
+    assert [send() for _ in range(6)] == [201] * 5 + [429]
+    assert app("GET", "/api/enquiries", None).status_code == 401 and app("GET", "/api/enquiries").status_code == 403
+    first = app("GET", "/api/enquiries", ADMIN).json()[0]
+    assert first["message"] == good["message"]
+    assert app("DELETE", f"/api/enquiries/{first['id']}").status_code == 403
+    assert app("DELETE", f"/api/enquiries/{first['id']}", ADMIN).status_code == 200
+    assert app("DELETE", f"/api/enquiries/{first['id']}", ADMIN).status_code == 404
+
+
+def test_activity_and_transfers_stay_with_their_client(app):
+    mine = job(app).json()["id"]
+    drain(app.engine)
+    assert {e["job_id"] for e in app("GET", "/api/activity").json()} == {mine}
+    assert app("GET", "/api/activity", OTHER).json() == [] and app("GET", "/api/ledger/transfers", OTHER).json() == []
+    assert all("client:acme" in (t["src"], t["dst"]) for t in app("GET", "/api/ledger/transfers").json())
+    assert len(app("GET", "/api/ledger/transfers", ADMIN).json()) > 2
+    line = app("GET", "/api/jobs").json()[0]["line"]
+    assert [s["state"] for s in line] == ["done", "waiting"] + ["pending"] * 5

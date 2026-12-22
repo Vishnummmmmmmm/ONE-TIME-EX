@@ -1,0 +1,19 @@
+<div class="bench" data-bench>
+  <div class="code" role="group" aria-label="line_total, with places to plant a bug">
+<div>def line_total(quantity, unit_price):</div>
+<div>    if quantity <button type="button" data-bug="q" data-on="&lt;=" aria-pressed="false">&lt;</button> 0 or unit_price <button type="button" data-bug="p" data-on="&lt;=" aria-pressed="false">&lt;</button> 0:</div>
+<div>        raise ValueError</div>
+<div>    return round(quantity <button type="button" data-bug="m" data-on="+" aria-pressed="false">*</button> unit_price, <button type="button" data-bug="r" data-on="3" aria-pressed="false">2</button>)</div>
+  </div>
+  <div>
+    <ul class="tests" data-tests>
+      <li><span>line_total(2, 10.5)</span><b class="ok">21.0</b></li>
+      <li><span>line_total(0, 10.5)</span><b class="ok">0.0</b></li>
+      <li><span>line_total(-1, 10.5)</span><b class="ok">ValueError</b></li>
+      <li><span>line_total(2, -5.5)</span><b class="ok">ValueError</b></li>
+      <li><span>line_total(3, 3.333)</span><b class="ok">10.0</b></li>
+      <li><span>line_total(4, 0.99)</span><b class="ok">3.96</b></li>
+    </ul>
+    <p class="verdict" data-verdict aria-live="polite">All six tests pass. Press a yellow key to plant a bug.</p>
+  </div>
+</div>

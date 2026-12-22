@@ -4,14 +4,17 @@ import hashlib
 import json
 import logging
 import sqlite3
+import threading
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from starlette.exceptions import HTTPException as RouteError
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from . import __version__, checks, ledger
@@ -20,6 +23,14 @@ from .engine import Conflict, Engine, NotFound
 
 WEB = Path(__file__).parent / "web"
 MAX_BODY = 512_000
+PAGES = {  # path: template
+    "/": "home", "/how-it-works": "how", "/checks": "checks", "/security": "security", "/examples": "examples",
+    "/pricing": "pricing", "/docs": "docs", "/why": "why", "/contact": "contact", "/privacy": "privacy", "/login": "login",
+    "/app": "app/overview", "/app/jobs": "app/jobs", "/app/new": "app/new", "/app/approvals": "app/approvals",
+    "/app/credits": "app/credits", "/app/activity": "app/activity", "/app/enquiries": "app/enquiries",
+}
+ENQUIRIES_PER_HOUR = 5       # from one address
+ENQUIRIES_PER_DAY = 200      # in total, so the form cannot fill the disk
 ClientName = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]{0,39}$")]
 Note = Annotated[str, StringConstraints(max_length=2000)]
 
@@ -56,6 +67,13 @@ class DecisionIn(Strict):
     credits: int = Field(0, ge=0, le=1_000_000)
 
 
+class EnquiryIn(Strict):
+    name: str = Field(min_length=1, max_length=100)
+    email: str = Field(max_length=200, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    message: str = Field(min_length=10, max_length=4000)
+    website: str = Field("", max_length=200)  # hidden from people; only bots fill it in
+
+
 class CreditsIn(Strict):
     amount: int = Field(ge=1, le=10_000_000)
     key: str | None = Field(None, min_length=8, max_length=80)
@@ -63,6 +81,9 @@ class CreditsIn(Strict):
 
 def create_app(settings: Settings, engine: Engine | None = None, run_workers: bool = True) -> FastAPI:
     engine = engine or Engine(settings)
+    templates = Jinja2Templates(WEB / "templates")
+    asked: list[tuple[float, str]] = []
+    asked_lock = threading.Lock()
     keys = {hashlib.sha256(k.encode()).digest(): who for k, who in settings.api_keys.items()}
 
     @asynccontextmanager
@@ -76,7 +97,7 @@ def create_app(settings: Settings, engine: Engine | None = None, run_workers: bo
 
     @app.middleware("http")
     async def protect(request: Request, call_next):
-        if request.method not in {"GET", "HEAD"}:
+        if request.method not in {"GET", "HEAD", "DELETE"}:
             length = request.headers.get("content-length", "")
             if not length.isdigit():
                 return JSONResponse({"detail": "Content-Length is required"}, 411)
@@ -85,7 +106,7 @@ def create_app(settings: Settings, engine: Engine | None = None, run_workers: bo
         response = await call_next(request)
         response.headers.update({
             "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
-                                       "img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+                                       "img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
             "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
             "Cache-Control": "no-store" if request.url.path.startswith("/api") else "no-cache"})
         return response
@@ -152,7 +173,10 @@ def create_app(settings: Settings, engine: Engine | None = None, run_workers: bo
                 SUM(n.status IN ('waiting','blocked')) AS needs_human, SUM(n.spent) AS spent
                 FROM jobs j JOIN nodes n ON n.job_id=j.id {where}
                 GROUP BY j.id ORDER BY j.created DESC LIMIT ?""", (*args, max(1, min(limit, 500))))
-            return [dict(r) for r in rows]
+            found = [dict(r) for r in rows]
+            for job in found:
+                job["line"] = _line(c.execute("SELECT id, kind, status FROM nodes WHERE job_id=?", (job["id"],)).fetchall())
+            return found
 
     @app.get("/api/jobs/{job_id}")
     def job_detail(job_id: str, who: Who):
@@ -224,12 +248,87 @@ def create_app(settings: Settings, engine: Engine | None = None, run_workers: bo
                   f"taskmesh_oldest_human_wait_seconds {time.time() - oldest if oldest else 0:.0f}"]
         return PlainTextResponse("\n".join(lines) + "\n")
 
-    @app.get("/")
-    def index():
-        return FileResponse(WEB / "index.html")
+    @app.get("/api/activity")
+    def activity(who: Who, before: int | None = None):
+        where, args = ["1=1"], []
+        if who.role != "admin":
+            where.append("j.client=?")
+            args.append(who.name)
+        if before:
+            where.append("e.id<?")
+            args.append(before)
+        with engine.db.read() as c:
+            return [dict(r) for r in c.execute(
+                f"""SELECT e.id, e.job_id, j.title, e.node, e.actor, e.message, e.ts FROM events e
+                    JOIN jobs j ON j.id=e.job_id WHERE {" AND ".join(where)} ORDER BY e.id DESC LIMIT 100""", args)]
 
-    app.mount("/static", StaticFiles(directory=WEB), name="static")
+    @app.get("/api/ledger/transfers")
+    def transfers(who: Who):
+        where, args = ("", []) if who.role == "admin" else (
+            "WHERE t.src=? OR t.dst=?", [ledger.client(who.name)] * 2)
+        with engine.db.read() as c:
+            return [dict(r) for r in c.execute(
+                f"""SELECT t.id, t.src, t.dst, t.amount, t.reason, t.job_id, j.title, t.ts FROM transfers t
+                    LEFT JOIN jobs j ON j.id=t.job_id {where} ORDER BY t.id DESC LIMIT 100""", args)]
+
+    @app.post("/api/enquiries", status_code=201)
+    def enquire(body: EnquiryIn, request: Request):
+        if body.website:
+            return {"ok": True}
+        now, address = time.time(), request.client.host if request.client else ""
+        with asked_lock:
+            asked[:] = [(t, a) for t, a in asked if t > now - 86400]
+            if len(asked) >= ENQUIRIES_PER_DAY or sum(a == address and t > now - 3600 for t, a in asked) >= ENQUIRIES_PER_HOUR:
+                raise HTTPException(429, "Too many messages for now. Please try again later.")
+            asked.append((now, address))
+        with engine.db.write() as c:
+            c.execute("INSERT INTO enquiries(name,email,message,ts) VALUES (?,?,?,?)",
+                      (body.name.strip(), body.email.strip(), body.message.strip(), now))
+        return {"ok": True}
+
+    @app.get("/api/enquiries")
+    def enquiries(who: Admin):
+        with engine.db.read() as c:
+            return [dict(r) for r in c.execute("SELECT * FROM enquiries ORDER BY id DESC LIMIT 200")]
+
+    @app.delete("/api/enquiries/{enquiry_id}")
+    def delete_enquiry(enquiry_id: int, who: Admin):
+        with engine.db.write() as c:
+            if not c.execute("DELETE FROM enquiries WHERE id=?", (enquiry_id,)).rowcount:
+                raise NotFound("That message was already deleted")
+        return {"ok": True}
+
+    def page(template: str, status: int = 200, **context):
+        def show(request: Request):
+            return templates.TemplateResponse(request, f"{template}.html", {"path": request.url.path, **context}, status_code=status)
+        return show
+
+    for path, template in PAGES.items():
+        app.add_api_route(path, page(template), methods=["GET"])
+
+    @app.get("/app/jobs/{job_id}")
+    def job_page(request: Request, job_id: str):
+        return page("app/job")(request)
+
+    @app.exception_handler(RouteError)
+    async def route_error(request: Request, exc: RouteError):
+        if exc.status_code == 404 and not request.url.path.startswith(("/api", "/static")):
+            return page("404", 404)(request)
+        return JSONResponse({"detail": exc.detail}, exc.status_code, getattr(exc, "headers", None))
+
+    app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
     return app
+
+
+def _line(nodes) -> list[dict]:
+    """A job's seven stages, in order, for the dashboard map."""
+    stages = []
+    for stage in ("tests", "gate:scope", "build", "check", "gate:review", "package", "gate:release"):
+        states = [n["status"] for n in nodes if stage in (n["kind"], n["id"])]
+        state = next((s for s in ("blocked", "waiting", "running") if s in states), None) \
+            or ("done" if set(states) == {"done"} else "pending")
+        stages.append({"stage": stage, "state": state, "done": states.count("done"), "total": len(states)})
+    return stages
 
 
 def setup_logging() -> None:

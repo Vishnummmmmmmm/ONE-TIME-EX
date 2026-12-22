@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Security | TaskMesh{% endblock %}
+{% block description %}What happens when AI-written code tries to escape the TaskMesh sandbox.{% endblock %}
+{% block main %}
+<div class="dark">
+<section class="pagehead"><h1 data-intro>Assume the code is hostile.</h1><p class="lead" data-intro>AI-written code runs as WebAssembly in its own process, started with nothing it could steal. We switched off our first line of defence and attacked what was left.</p><div class="arrive" aria-hidden="true"><i>Security</i></div></section>
+<section><table class="attacks" data-rows><thead><tr><th>We tried to</th><th>What happened</th></tr></thead><tbody>
+<tr><td>Run a program on the server</td><td>Refused by the runtime: <code>Use --allow-child-process to manage permissions</code></td></tr>
+<tr><td>Read the project's files</td><td>Refused. The process can read its own runner and nothing else.</td></tr>
+<tr><td>Write a file</td><td>Refused. No write access anywhere.</td></tr>
+<tr><td>Call out over the network</td><td>A listener on the same machine counted <code>0</code> connections.</td></tr>
+<tr><td>Read the server's keys</td><td>Only four system settings were visible, such as the temp folder. No keys, no tokens.</td></tr>
+<tr><td>Loop for ever</td><td>Stopped by a step limit.</td></tr>
+<tr><td>Freeze it with a huge sum</td><td>Killed when its time ran out.</td></tr>
+</tbody></table><p class="soft source">These attacks are part of the automated tests, so they run again on every change.</p></section>
+<section class="pad"><div class="split"><h2 data-split>Around the sandbox</h2><dl class="facts">
+<div><dt>Clients can't see each other</dt><dd>Each client key reaches only that client's jobs. Another job's address looks like it doesn't exist.</dd></div>
+<div><dt>Unreleased code stays private</dt><dd>A client sees progress, but no code before the release signal.</dd></div>
+<div><dt>Credits can't vanish</dt><dd>Every move leaves one account and enters another. The whole ledger can be rebuilt and compared at any time.</dd></div>
+<div><dt>Everything is signed</dt><dd>Each approval records who gave it and when, and ships with the package.</dd></div></dl></div></section>
+<section class="pad"><div class="split"><h2 data-split>What we don't claim</h2><p class="lead">No sandbox is a proof of safety. Run TaskMesh in a container with limits, behind HTTPS, and keep it updated. Don't send it secrets, health records or personal data in a spec.</p></div></section>
+</div>
+{% endblock %}

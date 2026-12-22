@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Docs | TaskMesh{% endblock %}
+{% block description %}Install, run and call TaskMesh.{% endblock %}
+{% block main %}
+<section class="docs"><aside aria-label="On this page" data-toc>
+<a href="#install">Install</a><a href="#job">Send a job</a><a href="#spec">Write a good spec</a><a href="#decide">Approve steps</a><a href="#download">Get the package</a><a href="#states">Step states</a><a href="#errors">Errors</a><a href="#models">Models</a><a href="#watch">Monitoring</a></aside>
+<article><h1>Docs</h1>
+<h2 id="install">Install</h2><p>You need Python 3.13, Node.js 25 or newer, and Ollama.</p>
+<pre tabindex="0">pip install -r requirements.txt
+npm ci --prefix sandbox
+ollama pull hf.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF:Q4_K_M
+ollama pull hf.co/ibm-granite/granite-3.3-2b-instruct-GGUF:Q4_K_M
+python -m taskmesh init
+python -m taskmesh check
+python -m taskmesh serve</pre><p><code>init</code> creates a <code>.env</code> file with one admin key and one client key. <code>check</code> tests the sandbox and the models.</p>
+<h2 id="job">Send a job</h2><p>Every call needs a key. A client key can only use its own credits.</p>
+<pre tabindex="0">curl http://127.0.0.1:8080/api/jobs \
+  -H "Authorization: Bearer $KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Shipping",
+    "budget": 200,
+    "modules": [{
+      "signature": "shipping(weight_kg: float) -> int",
+      "description": "Up to and including 1 kg costs 5. ..."
+    }]
+  }'</pre><p>The reply holds the job's <code>id</code>. Add <code>depends_on</code> with another function's name to use it, or <code>cases</code> to bring your own tests. A job can hold 12 functions.</p>
+<h2 id="spec">Write a good spec</h2><ul><li>State every rule, including what happens exactly at each limit.</li><li>Name the error to raise and when. Tests for errors you don't mention are thrown away.</li><li>Say what an empty input returns.</li><li>Keep one function to one job. Split the rest and connect it with <code>depends_on</code>.</li></ul>
+<h2 id="decide">Approve steps</h2><p>Only an admin key can decide. The steps that wait are <code>gate:scope</code>, <code>gate:review</code> and <code>gate:release</code>.</p>
+<pre tabindex="0">POST /api/jobs/{id}/steps/gate:review/decision
+{"action": "approve"}
+{"action": "send_back", "note": "Handle empty text", "modules": ["slugify"]}</pre><p>For a stuck step, send <code>{"action": "retry", "note": "...", "credits": 50}</code>.</p>
+<h2 id="download">Get the package</h2><pre tabindex="0">GET /api/jobs/{id}
+GET /api/jobs/{id}/artifact</pre><p>The zip carries its SHA-256 in the <code>X-SHA256</code> header.</p>
+<h2 id="states">Step states</h2><dl class="facts"><div><dt>pending</dt><dd>Waiting for earlier steps</dd></div><div><dt>running</dt><dd>A worker has it</dd></div><div><dt>waiting</dt><dd>A person has to decide</dd></div><div><dt>blocked</dt><dd>Out of tries or over budget. A person has to decide</dd></div><div><dt>done</dt><dd>Finished and saved</dd></div><div><dt>cancelled</dt><dd>The job was stopped</dd></div></dl>
+<h2 id="errors">Errors</h2><dl class="facts"><div><dt>401</dt><dd>The key is missing or wrong</dd></div><div><dt>402</dt><dd>Not enough credits. Nothing was taken</dd></div><div><dt>403</dt><dd>This needs an admin key</dd></div><div><dt>404</dt><dd>It doesn't exist, or belongs to another client</dd></div><div><dt>409</dt><dd>The step has moved on. Read the job again</dd></div><div><dt>422</dt><dd>Something in the request is invalid. The message says what</dd></div></dl>
+<h2 id="models">Models</h2><p>Set <code>TASKMESH_BUILDER_MODEL</code> and <code>TASKMESH_TESTER_MODEL</code>. Keep them on different model families. For hosted Hugging Face models, set <code>TASKMESH_PROVIDER=openai</code>, <code>TASKMESH_LLM_URL=https://router.huggingface.co/v1</code> and <code>HF_TOKEN</code>.</p>
+<h2 id="watch">Monitoring</h2><dl class="facts"><div><dt>/healthz</dt><dd>Database and workers</dd></div><div><dt>/readyz</dt><dd>Models can be reached</dd></div><div><dt>/metrics</dt><dd>Prometheus format. Needs an admin key</dd></div><div><dt>/api/ledger/audit</dt><dd>Rebuilds every balance and compares</dd></div></dl>
+</article></section>
+{% endblock %}

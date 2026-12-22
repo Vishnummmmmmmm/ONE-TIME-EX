@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Pricing | TaskMesh{% endblock %}
+{% block description %}A fixed price per feature, agreed before work starts.{% endblock %}
+{% block tone %}yellow{% endblock %}
+{% block main %}
+<section class="pagehead yellow"><h1 data-intro>One price, agreed before we start.</h1><p class="lead" data-intro>You pay for finished, reviewed features. You don't rent agents, count seats or cover our overruns.</p><div class="acts" data-intro><a class="btn" href="/contact">Get a quote</a></div></section>
+<section class="pad"><div class="split"><h2 data-split>What the price covers</h2><dl class="facts">
+<div><dt>People</dt><dd>The reviewer, client lead and operator work for TaskMesh. They are in the price.</dd></div>
+<div><dt>Models</dt><dd>All the writing, testing and retrying.</dd></div>
+<div><dt>Changes to the spec</dt><dd>Quoted separately before anyone starts on them.</dd></div>
+<div><dt>Unused credits</dt><dd>Go back to your balance for the next job. They never move to another client.</dd></div></dl></div>
+<p class="source soft">We haven't published a price list, because we are still measuring what a feature costs to build and review. You'll get a fixed quote for your work.</p></section>
+<section class="dark pad"><div class="calc" data-calc>
+  <div class="inputs"><h2>Set aside, then returned</h2><p>Credits are the effort budget behind the price. One credit is 100 model tokens. A job holds at least 60 per function and gives back what it doesn't use.</p>
+    <label>Functions <output data-out="n">3</output><input type="range" min="1" max="12" value="3" data-in="n"></label>
+    <label>Tries for each <output data-out="t">2</output><input type="range" min="1" max="3" value="2" data-in="t"></label></div>
+  <div><p class="soft">Likely to be spent</p><p class="sum" data-sum>45</p><p class="lead" data-rest>of 180 set aside. 135 come back.</p></div>
+</div><p class="soft source">Based on our first three finished functions with small models: about 5 credits to write tests and 5 for each try. Larger models and longer specs use more.</p></section>
+{% endblock %}
